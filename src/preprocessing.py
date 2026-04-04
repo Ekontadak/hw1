@@ -302,7 +302,7 @@ def run_preprocessing(path="data/dataset.csv", scaler_path="models/scaler.pkl"):
     X_train, X_val, X_test, scaler = scale_features(X_train, X_val, X_test, scaler_path)
     pca, X_pca = exploratory_pca(X_train, y_train_enc)
 
-    print("\n[preprocessing] Done. All splits ready for training.")
+    print("\n[preprocessing] Done. Ready for training.")
     return (
         X_train, X_val, X_test,
         y_train_enc, y_val_enc, y_test_enc,

@@ -111,41 +111,43 @@ engineered color indices are the primary drivers of class separability.
 | GALAXY F1 | 0.98 | 0.98 |
 | QSO F1 | 0.95 | 0.95 |
 | STAR F1 | 0.99 | 0.98 |
-| ROC-AUC | 0.9957 | 0.9946 |
+| ROC-AUC | 0.9957 | 0.9947 |
 
 ![Confusion Matrices](confusion_matrices.png)
 
-The Random Forest marginally outperforms the neural network across all metrics. 
-The performance gap is small but consistent — Random Forest achieves 0.98 accuracy 
-vs 0.97 for the neural network, and a higher ROC-AUC (0.9957 vs 0.9946). This is 
-consistent with the well-established finding that tree-based models tend to match 
+The Random Forest marginally outperforms the neural network across all metrics.
+The performance gap is small but consistent — Random Forest achieves 0.98 accuracy
+vs 0.97 for the neural network, and a higher ROC-AUC (0.9957 vs 0.9947). This is
+consistent with the well established finding that tree based models like Random Forest tend to match
 or outperform simple neural networks on tabular datasets of this size.
 
-Both models struggled with the same classification boundary — QSOs being confused 
-with galaxies. This is physically expected: at moderate redshifts, quasar spectra 
-can resemble those of galaxies, and their photometric colour indices overlap. Stars 
-were perfectly separated by both models, which is unsurprising given their 
-near-zero redshift values.
+Both models struggled with the same classification boundary — QSOs being confused
+with galaxies. This is physically expected: at moderate redshifts, quasar spectra
+can resemble those of galaxies, and their photometric color indices overlap. The
+Random Forest perfectly separated all stars (0 misclassifications), while the neural
+network misclassified only 3 stars as galaxies.
 
-The neural network's loss curves show healthy convergence with no signs of 
-overfitting — validation loss remained below training loss throughout, thanks to 
-dropout regularization. Early stopping triggered at epoch 66, suggesting the model 
-extracted most available signal from the data. With 100,000 observations the 
-network had more than sufficient data to learn from. 
+![Loss Curves](nn_loss_curve.png)
 
-LeakyReLU (negative slope=0.01) was tested as an alternative to ReLU. No meaningful difference in validation 
-performance was observed (both achieve 0.97 accuracy), suggesting that dying ReLU neurons are not an issue for this 
-dataset. ReLU was kept as the final activation.
+The neural network's loss curves show healthy convergence with no signs of
+overfitting — validation loss remained below training loss throughout, thanks to
+dropout regularization. Early stopping triggered at epoch 41, suggesting the model
+extracted most available signal from the data.
+
+ReLU was initially used as the activation function. Switching to LeakyReLU 
+(negative slope=0.01) reduced star misclassifications from 43 to 3, demonstrating 
+that some neurons were dying during training with ReLU. LeakyReLU was kept as 
+the final activation.
 
 ## 7. Best Model Designation
 
 The best model is the **Random Forest** classifier, saved as `models/best_model.pkl`.
 
-It was selected based on superior performance across all test set metrics 
-(Accuracy: 0.98, ROC-AUC: 0.9957) compared to the neural network 
-(Accuracy: 0.97, ROC-AUC: 0.9946). Beyond raw performance, the Random Forest 
-is also preferable for its lower complexity, faster inference, and interpretability 
-— feature importances clearly show which spectral properties drive the classification, 
+It was selected based on superior performance across all test set metrics
+(Accuracy: 0.98, ROC-AUC: 0.9957) compared to the neural network
+(Accuracy: 0.97, ROC-AUC: 0.9947). Beyond raw performance, the Random Forest
+is also preferable for its lower complexity, faster inference, and interpretability
+. Feature importances clearly show which spectral properties drive the classification,
 which is valuable in an astronomical context.
 
 ## 8. Installation & Execution

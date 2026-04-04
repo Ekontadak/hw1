@@ -10,7 +10,6 @@ from src.preprocessing import run_preprocessing
 # ======================================================================================================================
 #                                                 ARCHITECTURE
 # ======================================================================================================================
-
 class StarClassifier(nn.Module):
     def __init__(self, input_size=12):
         super(StarClassifier, self).__init__()
@@ -33,6 +32,8 @@ class StarClassifier(nn.Module):
 def train_neural(X_train, y_train, X_val, y_val,
                  epochs=100, batch_size=64, patience=10,
                  model_path="models/neural_network.pt"):
+
+    torch.manual_seed(42) #set seed to 42
 
     # Convert to tensors
     X_train_t = torch.FloatTensor(X_train.values)
