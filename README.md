@@ -21,16 +21,16 @@ astrophysical source were dropped (obj_ID, run_ID, rerun_ID, cam_col, field_ID, 
 leaving 99,999 rows and 9 columns.
 
 ### Features
-| Feature | Description |
-|---------|-------------|
-| `alpha` | Right ascension (RA), east-west sky coordinate in degrees |
-| `delta` | Declination (Dec), north-south sky coordinate in degrees |
-| `u` | Ultraviolet band magnitude (~355nm) |
-| `g` | Green band magnitude (~477nm) |
-| `r` | Red band magnitude (~623nm) |
-| `i` | Near-infrared band magnitude (~763nm) |
-| `z` | Infrared band magnitude (~913nm) |
-| `redshift` | Spectroscopic redshift, measuring recession velocity relative to Earth |
+| Feature | Description                                                                                               |
+|---------|-----------------------------------------------------------------------------------------------------------|
+| `alpha` | Right ascension (RA), east-west sky coordinate in degrees                                                 |
+| `delta` | Declination (Dec), north-south sky coordinate in degrees                                                  |
+| `u` | Ultraviolet band magnitude (~355nm)                                                                       |
+| `g` | Green band magnitude (~477nm)                                                                             |
+| `r` | Red band magnitude (~623nm)                                                                               |
+| `i` | Near-infrared band magnitude (~763nm)                                                                     |
+| `z` | Infrared band magnitude (~913nm)                                                                          |
+| `redshift` | Spectroscopic redshift, measuring recession velocity relative to Earth(essentially a measure of distance) |
 
 ### Target Variable
 `class` — three categories: GALAXY (59,445), STAR (21,594), QSO (18,961). The dataset is moderately imbalanced 
@@ -118,12 +118,12 @@ engineered color indices are the primary drivers of class separability.
 The Random Forest marginally outperforms the neural network across all metrics.
 The performance gap is small but consistent — Random Forest achieves 0.98 accuracy
 vs 0.97 for the neural network, and a higher ROC-AUC (0.9957 vs 0.9947). This is
-consistent with the well established finding that tree based models like Random Forest tend to match
+consistent with the well-established finding that tree-based models tend to match
 or outperform simple neural networks on tabular datasets of this size.
 
 Both models struggled with the same classification boundary — QSOs being confused
 with galaxies. This is physically expected: at moderate redshifts, quasar spectra
-can resemble those of galaxies, and their photometric color indices overlap. The
+can resemble those of galaxies, and their photometric colour indices overlap. The
 Random Forest perfectly separated all stars (0 misclassifications), while the neural
 network misclassified only 3 stars as galaxies.
 
@@ -134,21 +134,37 @@ overfitting — validation loss remained below training loss throughout, thanks 
 dropout regularization. Early stopping triggered at epoch 41, suggesting the model
 extracted most available signal from the data.
 
-ReLU was initially used as the activation function. Switching to LeakyReLU 
-(negative slope=0.01) reduced star misclassifications from 43 to 3, demonstrating 
-that some neurons were dying during training with ReLU. LeakyReLU was kept as 
+ReLU was initially used as the activation function. Switching to LeakyReLU
+(negative slope=0.01) reduced star misclassifications from 43 to 3, demonstrating
+that some neurons were dying during training with ReLU. LeakyReLU was kept as
 the final activation.
+
+### Hyperparameter Tuning
+
+RandomizedSearchCV with 5-fold cross-validation was applied to improve the Random
+Forest baseline. Optimal parameters found: n_estimators=100, min_samples_split=5,
+max_depth=None. The key improvement over the baseline (max_depth=10) is allowing
+unlimited tree depth.
+
+| Metric | Baseline RF | Tuned RF |
+|--------|------------|----------|
+| Accuracy | 0.98 | 0.98 |
+| STAR F1 | 0.99 | 1.00 |
+| macro avg F1 | 0.98 | 0.98 |
+| ROC-AUC | 0.9957 | 0.9960 |
 
 ## 7. Best Model Designation
 
-The best model is the **Random Forest** classifier, saved as `models/best_model.pkl`.
+The best model is the **Tuned Random Forest** classifier, saved as
+`models/best_model.pkl`.
 
 It was selected based on superior performance across all test set metrics
-(Accuracy: 0.98, ROC-AUC: 0.9957) compared to the neural network
-(Accuracy: 0.97, ROC-AUC: 0.9947). Beyond raw performance, the Random Forest
-is also preferable for its lower complexity, faster inference, and interpretability
-. Feature importances clearly show which spectral properties drive the classification,
-which is valuable in an astronomical context.
+(Accuracy: 0.98, ROC-AUC: 0.9960) compared to both the baseline Random Forest
+(ROC-AUC: 0.9957) and the neural network (ROC-AUC: 0.9947). Beyond raw
+performance, the Random Forest is also preferable for its lower complexity,
+faster inference, and interpretability. Feature importances clearly show which
+spectral properties drive the classification, which is valuable in an
+astronomical context.
 
 ## 8. Installation & Execution
 
@@ -182,3 +198,39 @@ This will:
 3. Train the neural network
 4. Evaluate both models on the test set
 5. Save the best model to `models/best_model.pkl`
+
+## 8+1. FastAPI Endpoint
+
+A REST API was built using FastAPI in `src/api.py`. It exposes a `/predict`
+POST endpoint that accepts photometric measurements as a JSON payload, applies
+the saved preprocessing pipeline, and returns the model's prediction.
+
+To run the API:
+```bash
+uvicorn src.api:app --reload
+```
+
+Then open `http://127.0.0.1:8000/docs` to test via the Swagger UI.
+
+Example input:
+```json
+{
+    "alpha": 135.689,
+    "delta": 32.494,
+    "u": 23.87,
+    "g": 22.46,
+    "r": 21.34,
+    "i": 20.98,
+    "z": 20.45,
+    "redshift": 0.634
+}
+```
+
+Example response:
+```json
+{
+    "prediction": 0,
+    "label": "GALAXY",
+    "probability": 0.9412
+}
+```

@@ -1,5 +1,7 @@
 import os
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
@@ -113,7 +115,6 @@ def train_neural(X_train, y_train, X_val, y_val,
     plt.tight_layout()
     base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     plt.savefig(os.path.join(base, "nn_loss_curve.png"), dpi=150)
-    plt.show()
 
     # Save model
     full_path = os.path.join(base, model_path)

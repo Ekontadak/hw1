@@ -2,6 +2,8 @@ import pandas as pd
 import os
 import numpy as np
 import joblib
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 from sklearn.model_selection import train_test_split
@@ -233,7 +235,6 @@ def exploratory_pca(X_train, y_train, n_components=None, save_plots=True):
     if save_plots:
         plt.savefig(os.path.join(base, "pca_scree.png"), dpi=150)
         print("[pca] Saved pca_scree.png")
-    plt.show()
 
     # ── Plot 2: Loadings heatmap ──
     loadings = pd.DataFrame(
@@ -253,7 +254,6 @@ def exploratory_pca(X_train, y_train, n_components=None, save_plots=True):
     if save_plots:
         plt.savefig(os.path.join(base, "pca_loadings.png"), dpi=150)
         print("[pca] Saved pca_loadings.png")
-    plt.show()
 
     # ── Plot 3: 2D scatter PC1 vs PC2 ──
     classes = np.unique(y_train)
@@ -272,7 +272,6 @@ def exploratory_pca(X_train, y_train, n_components=None, save_plots=True):
     if save_plots:
         plt.savefig(os.path.join(base, "pca_scatter.png"), dpi=150)
         print("[pca] Saved pca_scatter.png")
-    plt.show()
 
     # Print summary
     for i, (var, cum) in enumerate(zip(evr, cumulative), 1):

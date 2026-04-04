@@ -1,6 +1,8 @@
 import os
 import joblib
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import torch
 from sklearn.metrics import (classification_report, confusion_matrix,
@@ -24,7 +26,9 @@ def load_models(classical_path="models/classical_model.pkl",
     print("[evaluate] Neural network loaded.")
 
     return classical_model, neural_model
-
+#=======================================================================================================================
+#                                                EVALUATING MODELS
+#=======================================================================================================================
 
 def evaluate_models(classical_model, neural_model, X_test, y_test):
     base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -66,10 +70,34 @@ def evaluate_models(classical_model, neural_model, X_test, y_test):
 
     plt.tight_layout()
     plt.savefig(os.path.join(base, "confusion_matrices.png"), dpi=150)
-    plt.show()
 
     return classical_preds, neural_preds, classical_auc, neural_auc
 
+#=======================================================================================================================
+#                                               EVALUATING TUNED RANDOM FOREST
+#=======================================================================================================================
+
+def evaluate_tuned(tuned_model, X_test, y_test):
+    print("\n── Tuned Random Forest (Test Set) ──")
+
+    preds = tuned_model.predict(X_test)
+    proba = tuned_model.predict_proba(X_test)
+
+    print(classification_report(y_test, preds,
+                                target_names=["GALAXY", "QSO", "STAR"]))
+
+    auc = roc_auc_score(y_test, proba, multi_class="ovr")
+    print(f"ROC-AUC: {auc:.4f}")
+
+    # Update best model to tuned version
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    joblib.dump(tuned_model, os.path.join(base, "models/best_model.pkl"))
+    print("[evaluate] best_model.pkl updated to tuned Random Forest")
+
+    return auc
+#=======================================================================================================================
+#                                               SAVING THE BEST MODEL
+#=======================================================================================================================
 
 def save_best_model(classical_model, neural_model,
                     classical_auc, neural_auc,
@@ -87,6 +115,7 @@ def save_best_model(classical_model, neural_model,
 
     print(f"[evaluate] Saved to {full_path}")
 
+
 if __name__ == "__main__":
     X_train, X_val, X_test, y_train, y_val, y_test, le, scaler = run_preprocessing()
     classical_model, neural_model = load_models()
@@ -94,3 +123,10 @@ if __name__ == "__main__":
         classical_model, neural_model, X_test, y_test
     )
     save_best_model(classical_model, neural_model, classical_auc, neural_auc)
+
+    # evaluate tuned model
+    tuned_model = joblib.load(os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "models/classical_model_tuned.pkl"
+    ))
+    evaluate_tuned(tuned_model, X_test, y_test)
