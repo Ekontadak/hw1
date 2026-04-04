@@ -4,3 +4,6 @@ joblib
 matplotlib
 scikit-learn
 torch
+fastapi
+uvicorn
+pydantic
